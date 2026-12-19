@@ -86,7 +86,7 @@ The tour is controlled by a simple JSON file. An array of stops are shown in the
  - desc (a one or two sentence description of where and what the stop is)
  - image (the image shown behind the audio controls - use a portrait picture as we assume most people will view on mobile)
  - audio (an audio file)
- - gallery (an array of photos and descriptions for additional detail). Gallery items can also optionally have a time-trigger (in seconds) for when the photo would automatically be displayed during audio playback.
+ - gallery (an array of photos and descriptions for additional detail). Gallery items can also optionally have a trigger_time (in seconds) for when the photo would automatically be displayed during audio playback.
 
 The very first 'stop' is the main menu screen so choose an image to represent the whole tour and text that invites visitors to start the tour.
 
@@ -123,12 +123,12 @@ If you are going to work cross-origin (storing media and your json file is on di
               {
                 "image": "./assets/stop2-detail1-example-extra-image.jpg",
                 "caption": "Another view",
-                "time-trigger": 30
+                "trigger_time": 30
               },
               {
                 "image": "./assets/stop2-detail1-example-extra-image.jpg",
                 "caption": "Yet another view",
-                "time-trigger": 50
+                "trigger_time": 50
               }
             ]
       }
