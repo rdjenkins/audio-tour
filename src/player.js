@@ -78,6 +78,20 @@ class AudioTourPlayer extends HTMLElement {
         <g transform="rotate(-12 9 14)" id="g5"><g clip-path="url(#clipBack)" id="g4"><rect x="1" y="7" width="15" height="14" fill="#BFE3F5" id="rect3"/><circle cx="12" cy="10.5" r="1.8" fill="#FFE9A8" id="circle3"/><polygon points="1,21 6,13 9,17 12,12 16,21" fill="#B8E0C4" id="polygon3" style="fill:#4cad69;fill-opacity:1;stroke:#000000;stroke-opacity:1"/><rect x="1" y="19" width="15" height="2" fill="#D9BBA0" id="rect4" style="fill:#bd885a;fill-opacity:1"/></g><rect x="1" y="7" width="15" height="14" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="1" id="rect5"/></g>
         <g transform="rotate(8 19 17)" id="g8"><g clip-path="url(#clipFront)" id="g7"><rect x="9" y="8" width="19" height="19" fill="#BFE3F5" id="rect6"/><circle cx="15.78848" cy="12.483624" r="2.4000001" fill="#FFE9A8" id="circle6" style="fill:#fff30d;fill-opacity:1;stroke:#000000;stroke-opacity:1;stroke-width:0.375;stroke-dasharray:none"/><polygon points="9,27 15,16 19,21 23,14 28,27" fill="#B8E0C4" id="polygon6" style="fill:#71c089;fill-opacity:1;stroke:#000000;stroke-opacity:1"/><rect x="9" y="24.5" width="19" height="2.5" fill="#D9BBA0" id="rect7" style="fill:#b67b48;fill-opacity:1"/></g><rect x="9" y="8" width="19" height="19" rx="2.5" ry="2.5" fill="none" stroke="currentColor" stroke-width="1" id="rect8"/></g>
     </svg>`;
+        this.helpIcon = `
+    <svg class="help-icon" viewBox="0 0 24 24"
+        width="1em" height="1em" style="vertical-align:-0.125em"
+        role="img" aria-label="Help">
+        <defs>
+            <mask id="help-cutout">
+            <rect width="24" height="24" fill="white"/>
+            <path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1 .9-1.9 1.2-1.9 2.8"
+                    fill="none" stroke="black" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="12" cy="17" r="1.1" fill="black"/>
+            </mask>
+        </defs>
+        <circle cx="12" cy="12" r="10" fill="currentColor" mask="url(#help-cutout)"/>
+    </svg>`;
     }
 
     async enableOffline(swPath = 'sw.js') {
@@ -611,6 +625,49 @@ class AudioTourPlayer extends HTMLElement {
         }
     }
 
+    showHelpModal(container) {
+        const modal = document.createElement("div");
+        modal.setAttribute("role", "dialog");
+        modal.setAttribute("aria-modal", "true");
+        modal.setAttribute("aria-label", "Audio tour player help");
+        modal.style.cssText =
+            "position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5);box-sizing:border-box";
+
+        modal.innerHTML = `
+        <div style="position:relative;width:min(100%,320px);padding:24px 20px;background:#fff;color:#222;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.25);text-align:left;box-sizing:border-box">
+            <button type="button" aria-label="Close" style="position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;padding:8px;cursor:pointer;touch-action:manipulation">&times;</button>
+            <div class="help-modal">
+                <header>Audio Tour Help</header>
+                <p>Tap 'Start' or choose a tour stop to begin.</p>
+                <p>Use headphones if you have them.</p>
+                <p>The photos help identify the correct stop. Instructions may be given in audio or text.</p>
+                <footer>For more information visit <a href="https://audiotourplayer.com/#help" target="_blank">audiotourplayer.com</a></footer>
+            </div>
+        </div>`;
+
+        const closeButton = modal.querySelector("button");
+        const trigger = document.activeElement;
+
+        function closeModal() {
+            modal.remove();
+            if (trigger instanceof HTMLElement) trigger.focus();
+        }
+
+        closeButton.addEventListener("click", closeModal);
+
+        modal.addEventListener("click", event => {
+            if (event.target === modal) closeModal();
+        });
+
+        modal.addEventListener("keydown", event => {
+            if (event.key === "Escape") closeModal();
+        });
+
+        container.appendChild(modal);
+        closeButton.focus();
+    }
+
+
     renderStop(index, detailIndex = null) {
         if (!this.tourData) return;
 
@@ -808,7 +865,16 @@ class AudioTourPlayer extends HTMLElement {
 
         // Update the text
         titleEl.innerText = stop.title;
-        descEl.innerText = stop.desc;
+        if (index === 0) {
+            // using a button so that it works within Capacitor and the 'click' is the correct listener.
+            descEl.innerHTML = `${stop.desc} <button type="button" class="help-trigger" aria-label="Help" style="border:0;background:none;color:inherit;padding:8px;cursor:pointer;touch-action:manipulation">${this.helpIcon}</button>`;
+            descEl.querySelector(".help-trigger").addEventListener("click", () => {
+                this.showHelpModal(s);
+            });
+
+        } else {
+            descEl.innerText = stop.desc;
+        }
 
         // re-add the class trick
         void titleEl.offsetWidth;

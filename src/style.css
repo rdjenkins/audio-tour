@@ -514,3 +514,28 @@ h1 {
 .gallery-nav.next {
     right: 15px;
 }
+
+.help-icon {
+  width: 1em;
+  height: 1em;
+  display: inline;
+}
+
+.help-modal {
+  padding-top: 1.5rem;
+}
+
+.help-modal p {
+  padding-bottom: 0.5rem;
+}
+
+.help-modal header {
+    font-weight:600;
+    border-bottom: black solid 1px;
+    margin-bottom: 0.75rem;
+}
+
+.help-modal footer {
+    padding-top: 1.5rem;
+    font-size: smaller;
+}
