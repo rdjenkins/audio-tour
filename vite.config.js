@@ -2,6 +2,10 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(({ command }) => {
   return {
+
+    // Disable SPA history fallback, non-existent static resources return 404
+    appType: 'mpa',
+
     // Only copy the public folder when we are NOT building the library
     publicDir: command === 'build' ? false : 'public',
 

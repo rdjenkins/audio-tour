@@ -24,7 +24,7 @@ class AudioTourPlayer extends HTMLElement {
         this.showOffline = (this.getAttribute('offline-capable') === 'false') ? false : true; // assume we want to show the download for offline button
         console.info(CONSOLE_PREFIX + "Offline capable:", this.showOffline);
         this.isOfflineReady = false;
-        
+
         // storage interface
         this.storage = this.getBrowserStorage(); // Default to browser
         this.percentCached = 0; // shortcut to remember the percentage
@@ -37,7 +37,7 @@ class AudioTourPlayer extends HTMLElement {
             }
             // Default (browser): just return the URL (Capacitor apps using this library will over-ride this function)
             return url;
-        } 
+        }
         this.downloadBtnText = ''; // for storing the download button text for collapsing
 
         // SVG icons
@@ -141,23 +141,62 @@ class AudioTourPlayer extends HTMLElement {
                 };
             },
             preload: async (urls, cacheName, onProgress) => {
+                // Guard: urls may be undefined/invalid if JSON parsing failed upstream
+                if (!Array.isArray(urls) || urls.length === 0) {
+                    console.error(CONSOLE_PREFIX + "preload: urls is not a non-empty array", urls);
+                    return { completed: 0, failed: [] };
+                }
+
                 const cache = await caches.open(cacheName);
                 let completed = 0;
+                const failed = [];
+
                 for (const url of urls) {
-                    var found = await cache.match(url);
-                    if (!found) {
-                        const response = await fetch(url);
-                        if (!response.ok) throw new Error('Network fail');
-                        await cache.put(url, response);
-                    } else {
-                        console.info(CONSOLE_PREFIX + "Already in cache:", url);
+                    try {
+                        const found = await cache.match(url);
+                        if (found) {
+                            console.info(CONSOLE_PREFIX + "Already in cache:", url);
+                        } else {
+                            const response = await fetch(url);
+                            if (!response.ok) {
+                                // 404, 500, etc. — log specifically and move on
+                                console.error(
+                                    CONSOLE_PREFIX + `Fetch failed (${response.status} ${response.statusText}):`,
+                                    url
+                                );
+                                failed.push({ url, status: response.status });
+                            } else {
+                                await cache.put(url, response);
+                            }
+                        }
+                    } catch (err) {
+                        // Network error, cache.put failure, invalid URL scheme, etc.
+                        console.error(CONSOLE_PREFIX + "Error preloading:", url, err);
+                        failed.push({ url, error: err });
                     }
+
                     completed++;
-                    var percent = Math.round((completed / urls.length) * 100);
+                    const percent = Math.round((completed / urls.length) * 100);
                     if (percent > this.percentCached) {
-                        onProgress(Math.round((completed / urls.length) * 100));
+                        this.percentCached = percent;       // keep state consistent
+                        onProgress(percent);
                     }
                 }
+
+                if (failed.length) {
+                    console.log(
+                        CONSOLE_PREFIX +
+                        `Please check your audio tour JSON file is correct. ` +
+                        `There are ${failed.length} media file(s) which may not exist or generate errors:`
+                    );
+                    failed.forEach((f, i) => {
+                        const reason = f.status
+                            ? `HTTP ${f.status}`
+                            : (f.error && f.error.message) || 'unknown error';
+                        console.error(`${CONSOLE_PREFIX} ${i + 1}. ${f.url} — ${reason}`);
+                    });
+                }
+                return { completed, failed };
             },
             cacheIt: async (url, cacheName = this.cacheName) => {
                 // the service worker should do this but they are sometimes unreliable
@@ -576,7 +615,7 @@ class AudioTourPlayer extends HTMLElement {
         if (!this.tourData) return;
 
         const s = this.shadowRoot;
-        
+
         let stop;
         let params;
         let newUrl;
@@ -654,14 +693,14 @@ class AudioTourPlayer extends HTMLElement {
                 const downloadBtn = document.createElement("button");
                 downloadBtn.id = "download-btn";
                 downloadBtn.className = "menu-stop-btn download-main";
-                setTimeout(function() {
+                setTimeout(function () {
                     this.downloadBtnText = (this.downloadBtnText === '') ? downloadBtn.innerHTML : this.downloadBtnText; // store text
                     downloadBtn.innerHTML = `⌞ ⌝`;
                     downloadBtn.classList.add("collapsed");
                 }.bind(this), 8000); // longer first time before collapsing 
                 downloadBtn.innerHTML = `${this.downloadIcon} Checking status...`;
                 menuContainer.appendChild(downloadBtn);
-    
+
                 this.getCacheStatus().then(status => {
                     if (status.error === 'Insecure Context') {
                         var notSupportedMessage = "Offline Not Supported";
@@ -692,7 +731,7 @@ class AudioTourPlayer extends HTMLElement {
                         hoverCapable = true;
                         downloadBtn.innerHTML = this.downloadBtnText;
                         downloadBtn.classList.add("expanded");
-                        setTimeout(function() {
+                        setTimeout(function () {
                             downloadBtn.innerHTML = `⌞ ⌝`;
                             downloadBtn.classList.remove("expanded");
                         }, 3000);
@@ -702,7 +741,7 @@ class AudioTourPlayer extends HTMLElement {
                     if (downloadBtn.classList.contains("collapsed") && !downloadBtn.classList.contains("expanded") && !hoverCapable) {
                         downloadBtn.innerHTML = this.downloadBtnText;
                         downloadBtn.classList.add("expanded");
-                        setTimeout(function() {
+                        setTimeout(function () {
                             downloadBtn.innerHTML = `⌞ ⌝`;
                             downloadBtn.classList.remove("expanded");
                         }, 3000);
@@ -716,7 +755,7 @@ class AudioTourPlayer extends HTMLElement {
                         }
                     }
                 }
-           }
+            }
 
             const stops = this.tourData.slice(1).map((stopData, idx) => ({
                 title: stopData.title,
@@ -734,7 +773,7 @@ class AudioTourPlayer extends HTMLElement {
                 };
                 menuContainer.appendChild(btn);
             });
-        } 
+        }
         // If the current stop has nested 'stops'
         else if (stop.stops && stop.stops.length > 0) {
             stop.stops.forEach((childStop, dIdx) => {
@@ -829,7 +868,7 @@ class AudioTourPlayer extends HTMLElement {
 
     renderNav(index, detailIndex = null) {
         const navBar = this.shadowRoot.getElementById("nav-bar");
-        
+
         if (detailIndex !== null) {
             // Navigation for inside a nested stop
             navBar.innerHTML = `<a class="nav previous" id="prevBtn">Back</a> <a class="nav menu" id="menuBtn">Menu</a>`;
@@ -846,7 +885,7 @@ class AudioTourPlayer extends HTMLElement {
                 ${!isLast && !isFirst ? `<a class="nav next" id="nextBtn">Next</a>` : ''}
             `;
 
-        // Event listeners for the navigation
+            // Event listeners for the navigation
             if (navBar.querySelector("#prevBtn")) navBar.querySelector("#prevBtn").onclick = () => this.changeStop(-1);
             if (navBar.querySelector("#menuBtn")) navBar.querySelector("#menuBtn").onclick = () => this.changeStop('home');
             if (navBar.querySelector("#nextBtn")) navBar.querySelector("#nextBtn").onclick = () => this.changeStop(1);
@@ -862,14 +901,14 @@ class AudioTourPlayer extends HTMLElement {
             this.renderStop(0);
             return;
         }
-        
+
         if (direction === 'parent') {
             this.renderStop(this.currentIndex);
             return;
         }
 
         const newIndex = this.currentIndex + direction;
-        if (newIndex < 0 || newIndex >= this.tourData.length) return; 
+        if (newIndex < 0 || newIndex >= this.tourData.length) return;
         this.renderStop(newIndex);
     }
 
@@ -879,7 +918,7 @@ class AudioTourPlayer extends HTMLElement {
         urls.add('./');
         urls.add('sw.js');
         urls.add(this.tourPath);
-        
+
         // Recursive helper to grab media from all stops, including nested ones
         const addMedia = (stop) => {
             if (stop.audio) urls.add(stop.audio);
@@ -1106,11 +1145,11 @@ class AudioTourPlayer extends HTMLElement {
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
-    // If the src changed and it's not null/empty
+        // If the src changed and it's not null/empty
         if (name === 'src' && newValue && oldValue !== newValue) {
             this.tourPath = newValue;
-            
-        // Only trigger init if the component is actually in the DOM
+
+            // Only trigger init if the component is actually in the DOM
             if (this.isConnected) {
                 console.info(CONSOLE_PREFIX + "Source updated to:", newValue);
                 this.initTour(newValue);

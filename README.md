@@ -9,7 +9,7 @@ We needed to deliver offline-capable audio tours for 100+ venues in rural Cornwa
 ](https://github.com/rdjenkins/audio-tour)
 
 
-This is the audio tour software we are developing for <https://celticquietplaces.com/> (see [a live example](https://celticquietplaces.com/media/tour-example/)).
+This is the audio tour software we are developing for <https://celticquietplaces.com/> (see [a live example](https://celticquietplaces.com/media/tour-example/)) and will make more widely available through a hosted service on <https://audiotourplayer.com/>
 
 ## Features
 
@@ -17,13 +17,13 @@ Whole page experience - full page portrait images (on mobiles and tablets) with 
 
 JSON-Driven Content – Tours defined in a single .json file. Support for local media or remote URLs.
 
-Additional detail at each stop - have an interesting object or extra detail at one of the stops? Add it to the tour within that stop as a sub-stop (with further audio), or as a gallery with one or more photos. Gallery photos can be triggered to appear at a certain time during audio playback.
+Additional detail at each stop - have an interesting object or extra detail at one of the stops? Add it to the tour within that stop as a sub-stop (with further audio), or as a gallery with one or more photos. Gallery photos can also be triggered to appear at a certain time during audio playback.
 
 Native Web Components – Works in React, Vue, Svelte, or a plain HTML file.
 
 Storage interface – Supports the Cache API using a Service Worker. Your users can download tours and then explore with zero signal. The built-in default is for browsers so works great for websites but NOT for within apps such those using capacitor. For capacitor (like us) you need to inject a new storage function (see example below).
 
-Lightweight – Tiny bundle footprint.
+Handles media correctly – playing audio can be challenging if the files are not handled correctly. This library does all that.
 
 Native-Feel Interactions – Includes smooth touch gestures, swipe navigation, and high-performance SVG animations for a premium app feel.
 
